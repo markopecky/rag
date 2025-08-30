@@ -1,5 +1,6 @@
 import os
 import nltk
+from snowballstemmer import stemmer
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain.chains import LLMChain
 from langchain.prompts import PromptTemplate
@@ -27,13 +28,12 @@ class RAGPipeline:
         self.qa_chain = create_generator(self.llm, self.retriever)
         # Nastavení českých stop slov a stemmeru
         from nltk.corpus import stopwords
-        from nltk.stem.snowball import CzechStemmer
         self.stop_words = set(stopwords.words('czech'))
-        self.stemmer = CzechStemmer()
+        self.stemmer = stemmer('czech')
 
     def preprocess_text(self, text: str) -> set:
         """
-        Preprocessing češtiny pomocí NLTK:
+        Preprocessing češtiny pomocí NLTK a snowballstemmer:
         - Tokenizace
         - Odstranění stop slov
         - Stemování
@@ -45,7 +45,7 @@ class RAGPipeline:
         # Tokenizace
         tokens = nltk.word_tokenize(text.lower(), language='czech')
         # Odstranění stop slov a stemování
-        return {self.stemmer.stem(token) for token in tokens if token not in self.stop_words and token.isalpha()}
+        return {self.stemmer.stemWord(token) for token in tokens if token not in self.stop_words and token.isalpha()}
 
     def run(self, query: str):
         return self.qa_chain.invoke(query)
