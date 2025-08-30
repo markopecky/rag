@@ -1,0 +1,19 @@
+# Základní framework
+fastapi>=0.110.0
+uvicorn>=0.27.1
+python-dotenv>=1.0.0
+
+# LangChain a Google AI
+langchain>=0.1.0
+langchain-google-genai>=0.0.10
+google-generativeai>=0.3.0
+
+# Vektorové databáze
+chromadb>=0.4.0
+faiss-cpu>=1.7.4
+
+# NLP a preprocessing
+spacy==3.8.7
+
+# Utility
+pydantic>=2.0.0
