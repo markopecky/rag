@@ -17,3 +17,7 @@ CHUNK_OVERLAP = 200
 
 # Adresáře s daty
 RAW_DOCS_DIR = "data/raw_documents"
+RAW_DOCUMENTS_PATH = os.path.join("data", "raw_documents")
+PROCESSED_DOCUMENTS_PATH = os.path.join("data", "processed_documents")
+VECTOR_STORE_PATH = os.path.join("vector_db", "faiss_index")
+CZECH_STOPWORDS_PATH = os.path.join("data", "czech_stopwords.txt")

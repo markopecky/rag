@@ -1,6 +1,6 @@
 import os
 import nltk
-from snowballstemmer import stemmer
+import simplemma
 from langchain_google_genai import ChatGoogleGenerativeAI
 from langchain.chains import LLMChain
 from langchain.prompts import PromptTemplate
@@ -9,12 +9,10 @@ from langchain_core.messages import HumanMessage, SystemMessage
 # Relativní import opraven
 from .retriever import create_retriever
 from .generator import create_generator
+from src.config import CZECH_STOPWORDS_PATH
 
-# Zajisti stažení stopwords pro češtinu při prvním běhu
-try:
-    nltk.data.find('corpora/stopwords')
-except LookupError:
-    nltk.download('stopwords')
+
+# Zajisti stažení tokenizeru 'punkt' pro NLTK
 try:
     nltk.data.find('tokenizers/punkt')
 except LookupError:
@@ -26,17 +24,25 @@ class RAGPipeline:
         self.retriever = create_retriever(vector_store)
         self.llm = ChatGoogleGenerativeAI(model="gemini-1.5-flash", temperature=0.3)
         self.qa_chain = create_generator(self.llm, self.retriever)
-        # Nastavení českých stop slov a stemmeru
-        from nltk.corpus import stopwords
-        self.stop_words = set(stopwords.words('czech'))
-        self.stemmer = stemmer('czech')
+        # Nastavení českých stop slov a lemmatizeru
+        self.stop_words = self.load_stopwords()
+        self.lemmatizer = simplemma
+
+    def load_stopwords(self):
+        """Načte stop slova ze souboru specifikovaného v configu."""
+        try:
+            with open(CZECH_STOPWORDS_PATH, 'r', encoding='utf-8') as f:
+                return set(f.read().splitlines())
+        except FileNotFoundError:
+            print(f"Varování: Soubor se stop slovy nebyl nalezen v {CZECH_STOPWORDS_PATH}. Pokračuji bez stop slov.")
+            return set()
 
     def preprocess_text(self, text: str) -> set:
         """
-        Preprocessing češtiny pomocí NLTK a snowballstemmer:
+        Preprocesing češtiny pomocí NLTK a simplemma:
         - Tokenizace
         - Odstranění stop slov
-        - Stemování
+        - Lemmatizace
         - Odstranění interpunkce
         """
         import string
@@ -44,8 +50,8 @@ class RAGPipeline:
         text = text.translate(str.maketrans("", "", string.punctuation))
         # Tokenizace
         tokens = nltk.word_tokenize(text.lower(), language='czech')
-        # Odstranění stop slov a stemování
-        return {self.stemmer.stemWord(token) for token in tokens if token not in self.stop_words and token.isalpha()}
+        # Odstranění stop slov a lemmatizace
+        return {self.lemmatizer.lemmatize(token, lang=('cs',)) for token in tokens if token not in self.stop_words and token.isalpha()}
 
     def run(self, query: str):
         return self.qa_chain.invoke(query)
@@ -78,3 +84,4 @@ class RAGPipeline:
             except Exception as e:
                 print(f"Chyba při generování odpovědi: {e}")
                 return {"result": "Omlouvám se, ale nemohu na tuto otázku odpovědět."}
+        print(f"Načteno stop slov: {len(self.stop_words)}").lemmatize
