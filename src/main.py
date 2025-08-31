@@ -62,7 +62,7 @@ async def chat(request: Request):
         return {"response": "Aplikace nebyla správně inicializována. Nejsou k dispozici žádné dokumenty."}
 
     try:
-        response = pipeline.run_with_fallback(message)
+        response = pipeline.run(message)
         # Pokud je response dict, vezmi klíč 'result', jinak ponech
         if isinstance(response, dict) and "result" in response:
             response = response["result"]

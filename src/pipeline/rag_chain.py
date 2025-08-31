@@ -10,6 +10,7 @@ from langchain_core.messages import HumanMessage, SystemMessage
 from .retriever import create_retriever
 from .generator import create_generator
 from src.config import CZECH_STOPWORDS_PATH
+from src.synonyms import SYNONYM_DICT
 
 
 # Zajisti stažení tokenizeru 'punkt' pro NLTK
@@ -27,7 +28,7 @@ class RAGPipeline:
         # Nastavení českých stop slov a lemmatizeru
         self.stop_words = self.load_stopwords()
         self.lemmatizer = simplemma
-
+        
     def load_stopwords(self):
         """Načte stop slova ze souboru specifikovaného v configu."""
         try:
@@ -36,6 +37,21 @@ class RAGPipeline:
         except FileNotFoundError:
             print(f"Varování: Soubor se stop slovy nebyl nalezen v {CZECH_STOPWORDS_PATH}. Pokračuji bez stop slov.")
             return set()
+
+    def _expand_query(self, query: str) -> str:
+        """
+        Rozšíří dotaz o synonyma a příbuzná slova ze slovníku.
+        """
+        words = self.preprocess_text(query)
+        expanded_words = list(words)
+        
+        for word in words:
+            if word in SYNONYM_DICT:
+                # Přidání synonym do dotazu
+                expanded_words.extend(SYNONYM_DICT[word])
+        
+        # Sestavení nového dotazu z unikátních slov
+        return ' '.join(set(expanded_words))
 
     def preprocess_text(self, text: str) -> set:
         """
@@ -52,36 +68,38 @@ class RAGPipeline:
         tokens = nltk.word_tokenize(text.lower(), language='czech')
         # Odstranění stop slov a lemmatizace
         return {self.lemmatizer.lemmatize(token, lang=('cs',)) for token in tokens if token not in self.stop_words and token.isalpha()}
-
+    
     def run(self, query: str):
-        return self.qa_chain.invoke(query)
-
-    def run_with_fallback(self, query: str):
-        docs = self.retriever.get_relevant_documents(query)
+        """
+        Hlavní metoda RAG pipeline. Nejprve se pokusí najít relevantní dokumenty
+        a použije je jako kontext. Pokud nejsou nalezeny žádné relevantní dokumenty,
+        použije čistý LLM (bez kontextu).
+        """
+        # Fáze 1: Vyhledání relevantních dokumentů
+        expanded_query = self._expand_query(query)
+        print(f"Původní dotaz: {query}")
+        print(f"Rozšířený dotaz: {expanded_query}")
+        
+        docs = self.retriever.get_relevant_documents(expanded_query)
+        
         print(f"Získáno dokumentů: {len(docs)}")
-        for doc in docs:
-            print(f"Obsah dokumentu: {doc.page_content if hasattr(doc, 'page_content') else str(doc)}")
-        query_words = self.preprocess_text(query)
-        print(f"Klíčová slova z dotazu: {query_words}")
-        has_relevant_doc = False
-        for doc in docs:
-            doc_text = doc.page_content if hasattr(doc, 'page_content') else str(doc)
-            doc_words = self.preprocess_text(doc_text)
-            print(f"Klíčová slova z dokumentu: {doc_words}")
-            if query_words & doc_words:
-                has_relevant_doc = True
-                print(f"Nalezena shoda klíčových slov: {query_words & doc_words}")
-                break
-        if has_relevant_doc:
-            print("Používám RAG s kontextem dokumentů")
-            return self.qa_chain.invoke(query)
+
+        # Fáze 2: Rozhodnutí o použití RAG
+        # Použijeme RAG, pokud byly nalezeny nějaké relevantní dokumenty.
+        if docs:
+            print("Nalezeny relevantní dokumenty, používám RAG s kontextem.")
+            try:
+                return self.qa_chain.invoke(query)
+            except Exception as e:
+                print(f"Chyba při generování odpovědi: {e}")
+                return {"result": "Omlouváme se, došlo k chybě. Zkuste to prosím znovu."}
         else:
-            print("Používám čistý LLM bez kontextu")
+            print("Nebyly nalezeny žádné relevantní dokumenty, používám čistý LLM bez kontextu.")
+            # Fáze 3: Fallback na čistý LLM
             messages = [HumanMessage(content=query)]
             try:
                 response = self.llm.invoke(messages)
                 return {"result": response.content if hasattr(response, 'content') else str(response)}
             except Exception as e:
                 print(f"Chyba při generování odpovědi: {e}")
-                return {"result": "Omlouvám se, ale nemohu na tuto otázku odpovědět."}
-        print(f"Načteno stop slov: {len(self.stop_words)}").lemmatize
+                return {"result": "Omlouváme se, došlo k chybě. Zkuste to prosím znovu."}
