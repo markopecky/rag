@@ -1,0 +1,41 @@
+2026-03-21 09:09:23,207 - __main__ - INFO - Starting MCP RAG server...
+2026-03-21 09:09:23,207 - __main__ - INFO - Initializing RAG system...
+2026-03-21 09:09:25,904 - sentence_transformers.SentenceTransformer - INFO - Use pytorch device_name: cpu
+2026-03-21 09:09:25,904 - sentence_transformers.SentenceTransformer - INFO - Load pretrained SentenceTransformer: all-MiniLM-L6-v2
+2026-03-21 09:09:28,356 - __main__ - INFO - Loading existing vector store from vector_db\simple_index
+2026-03-21 09:09:28,397 - __main__ - INFO - RAG system initialized successfully
+2026-03-21 09:09:28,407 - __main__ - INFO - MCP server running on stdio
+2026-03-21 09:09:28,415 - __main__ - ERROR - Fatal error: unhandled errors in a TaskGroup (1 sub-exception)
+  + Exception Group Traceback (most recent call last):
+  |   File "C:\Users\kopix\IdeaProjects\rag\rag\src\mcp_server.py", line 698, in main
+  |     asyncio.run(run_mcp_server())
+  |     ~~~~~~~~~~~^^^^^^^^^^^^^^^^^^
+  |   File "C:\Users\kopix\AppData\Local\Programs\Python\Python313\Lib\asyncio\runners.py", line 195, in run
+  |     return runner.run(main)
+  |            ~~~~~~~~~~^^^^^^
+  |   File "C:\Users\kopix\AppData\Local\Programs\Python\Python313\Lib\asyncio\runners.py", line 118, in run
+  |     return self._loop.run_until_complete(task)
+  |            ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~^^^^^^
+  |   File "C:\Users\kopix\AppData\Local\Programs\Python\Python313\Lib\asyncio\base_events.py", line 725, in run_until_complete
+  |     return future.result()
+  |            ~~~~~~~~~~~~~^^
+  |   File "C:\Users\kopix\IdeaProjects\rag\rag\src\mcp_server.py", line 688, in run_mcp_server
+  |     async with stdio_server(server) as (read_stream, write_stream):
+  |                ~~~~~~~~~~~~^^^^^^^^
+  |   File "C:\Users\kopix\AppData\Local\Programs\Python\Python313\Lib\contextlib.py", line 235, in __aexit__
+  |     await self.gen.athrow(value)
+  |   File "C:\Users\kopix\IdeaProjects\rag\rag\venv\Lib\site-packages\mcp\server\stdio.py", line 85, in stdio_server
+  |     async with anyio.create_task_group() as tg:
+  |                ~~~~~~~~~~~~~~~~~~~~~~~^^
+  |   File "C:\Users\kopix\IdeaProjects\rag\rag\venv\Lib\site-packages\anyio\_backends\_asyncio.py", line 781, in __aexit__
+  |     raise BaseExceptionGroup(
+  |         "unhandled errors in a TaskGroup", self._exceptions
+  |     ) from None
+  | ExceptionGroup: unhandled errors in a TaskGroup (1 sub-exception)
+  +-+---------------- 1 ----------------
+    | Traceback (most recent call last):
+    |   File "C:\Users\kopix\IdeaProjects\rag\rag\venv\Lib\site-packages\mcp\server\stdio.py", line 63, in stdin_reader
+    |     async for line in stdin:
+    |                       ^^^^^
+    | TypeError: 'async for' requires an object with __aiter__ method, got Server
+    +------------------------------------

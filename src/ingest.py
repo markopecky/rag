@@ -4,9 +4,9 @@ import threading
 from langchain_community.document_loaders import PyPDFLoader, TextLoader
 from langchain_community.vectorstores import FAISS
 from langchain.text_splitter import RecursiveCharacterTextSplitter
-from langchain_google_genai import GoogleGenerativeAIEmbeddings
+from langchain_community.embeddings import HuggingFaceEmbeddings
 from dotenv import load_dotenv
-from .config import VECTOR_DB_DIR, CHUNK_SIZE, CHUNK_OVERLAP
+from .config import VECTOR_DB_DIR, CHUNK_SIZE, CHUNK_OVERLAP, EMBEDDING_MODEL_NAME
 from .vector_store import SimpleVectorStore
 
 load_dotenv()
@@ -74,24 +74,20 @@ def _embeddings():
     """
     Vytvoří embedding model.
     """
-    print("🧠 Inicializuji Google Generative AI embeddings...")
+    print(f"🧠 Inicializuji lokální embedding model: {EMBEDDING_MODEL_NAME}...")
     try:
-        print("   🔧 Vytvářím GoogleGenerativeAIEmbeddings...")
-        emb = GoogleGenerativeAIEmbeddings(model="models/embedding-001")
-        print("✅ Embedding model připraven")
+        emb = HuggingFaceEmbeddings(model_name=EMBEDDING_MODEL_NAME)
+        print("✅ Lokální embedding model připraven")
         
-        # Test API connection with a simple embedding
-        print("🧪 Testuji API připojení...")
+        # Test the model with a simple embedding
+        print("🧪 Testuji model...")
         test_text = "test"
-        print(f"   📝 Testuji s textem: '{test_text}'")
         test_embedding = emb.embed_query(test_text)
-        print(f"✅ API test úspěšný, embedding délka: {len(test_embedding)}")
+        print(f"✅ Test úspěšný, embedding délka: {len(test_embedding)}")
         
         return emb
     except Exception as e:
-        print(f"❌ Chyba při inicializaci embeddings: {e}")
-        print(f"   🔍 Typ chyby: {type(e).__name__}")
-        print(f"   📝 Detaily: {str(e)}")
+        print(f"❌ Chyba při inicializaci lokálního embeddings: {e}")
         raise
 
 def create_vector_store(documents):
@@ -180,6 +176,42 @@ def create_vector_store(documents):
         except Exception as e:
             print(f"❌ Chyba při otevírání existující databáze: {e}")
             raise
+
+def add_text_to_vector_store(vector_store, text: str, name: str = "Added Document"):
+    """
+    Přidá nový text do existující vektorové databáze.
+    Text je automaticky rozdělen na chunks a zpracován.
+    
+    Args:
+        vector_store: Instance SimpleVectorStore
+        text: Textový obsah dokumentu k přidání
+        name: Volitelný název dokumentu pro metadata
+    """
+    print(f"📝 Přidávám nový dokument: '{name}'")
+    
+    # Rozdělení textu na chunks
+    text_splitter = RecursiveCharacterTextSplitter(
+        chunk_size=CHUNK_SIZE, chunk_overlap=CHUNK_OVERLAP
+    )
+    
+    chunks = text_splitter.split_text(text)
+    print(f"✂️  Text rozdělen na {len(chunks)} chunků")
+    
+    # Generování embeddings
+    embeddings_list = []
+    for i, chunk in enumerate(chunks):
+        print(f"   📄 Zpracovávám chunk {i+1}/{len(chunks)}...")
+        embedding = vector_store.embedding_function.embed_query(chunk)
+        embeddings_list.append(embedding)
+    
+    # Přidání do vektorové databáze
+    vector_store.add_texts(
+        texts=chunks,
+        embeddings=embeddings_list,
+        metadatas=[{"source": name} for _ in chunks]
+    )
+    
+    print(f"✅ Dokument '{name}' úspěšně přidán. Nyní databáze obsahuje {len(vector_store.documents)} dokumentů.")
 
 if __name__ == "__main__":
     print("🚀 Spouštím ingest skript...")

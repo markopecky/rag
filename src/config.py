@@ -5,8 +5,8 @@ load_dotenv()
 
 # Konfigurace klíčů a modelů pro Google Gemini
 GOOGLE_API_KEY = os.getenv("GOOGLE_API_KEY")
-LLM_MODEL_NAME = "gemini-1.5-pro"
-EMBEDDING_MODEL_NAME = "models/embedding-001"
+LLM_MODEL_NAME = "gemini-2.0-flash"
+EMBEDDING_MODEL_NAME = "all-MiniLM-L6-v2"
 
 # Konfigurace ChromaDB
 VECTOR_DB_DIR = "vector_db"
